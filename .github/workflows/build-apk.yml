@@ -27,13 +27,32 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" --install "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
-      - name: Unzip project and build debug APK
+      - name: Unzip project
         run: |
           ls -la
           for z in vtuber-android-app*.zip; do unzip -o "$z"; done
+
+      - name: Cache Gradle downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('vtuber-android-app/build.gradle', 'vtuber-android-app/app/build.gradle') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Build debug APK
+        run: |
           cd vtuber-android-app
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ok=0
+          for i in 1 2 3; do
+            if ./gradlew assembleDebug --no-daemon; then ok=1; break; fi
+            echo "Attempt $i failed (download server may be busy). Waiting 45 seconds..."
+            sleep 45
+          done
+          if [ "$ok" != "1" ]; then echo "Build failed after 3 attempts"; exit 1; fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
