@@ -30,7 +30,7 @@ jobs:
       - name: Unzip project and build debug APK
         run: |
           ls -la
-          unzip -o vtuber-android-app*2*.zip
+          unzip -o vtuber-android-app*.zip
           cd vtuber-android-app
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
